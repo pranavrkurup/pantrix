@@ -4,6 +4,7 @@ import ProtectedRoute from './components/ProtectedRoute';
 import Layout from './components/Layout';
 import Login from './pages/Login';
 import Register from './pages/Register';
+import Inventory from './pages/Inventory';
 
 function PublicRoute({ children }) {
   const { isAuthenticated } = useAuth();
@@ -59,15 +60,7 @@ export default function App() {
                 />
               }
             />
-            <Route
-              path="/inventory"
-              element={
-                <ComingSoon
-                  title="Pantry Inventory"
-                  description="Add, edit, filter, and track household grocery items."
-                />
-              }
-            />
+            <Route path="/inventory" element={<Inventory />} />
             <Route
               path="/analytics"
               element={
