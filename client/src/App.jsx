@@ -4,6 +4,7 @@ import ProtectedRoute from './components/ProtectedRoute';
 import Layout from './components/Layout';
 import Login from './pages/Login';
 import Register from './pages/Register';
+import Dashboard from './pages/Dashboard';
 import Inventory from './pages/Inventory';
 
 function PublicRoute({ children }) {
@@ -51,15 +52,7 @@ export default function App() {
               </ProtectedRoute>
             }
           >
-            <Route
-              path="/"
-              element={
-                <ComingSoon
-                  title="Dashboard"
-                  description="Pantry overview, expiry alerts, and efficiency summary."
-                />
-              }
-            />
+            <Route path="/" element={<Dashboard />} />
             <Route path="/inventory" element={<Inventory />} />
             <Route
               path="/analytics"
