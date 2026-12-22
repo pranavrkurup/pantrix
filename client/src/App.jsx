@@ -6,6 +6,7 @@ import Login from './pages/Login';
 import Register from './pages/Register';
 import Dashboard from './pages/Dashboard';
 import Inventory from './pages/Inventory';
+import Analytics from './pages/Analytics';
 
 function PublicRoute({ children }) {
   const { isAuthenticated } = useAuth();
@@ -54,15 +55,7 @@ export default function App() {
           >
             <Route path="/" element={<Dashboard />} />
             <Route path="/inventory" element={<Inventory />} />
-            <Route
-              path="/analytics"
-              element={
-                <ComingSoon
-                  title="Consumption & Waste Analytics"
-                  description="Track consumed vs. wasted items, household efficiency, and ₹ savings."
-                />
-              }
-            />
+            <Route path="/analytics" element={<Analytics />} />
             <Route
               path="/predictions"
               element={
