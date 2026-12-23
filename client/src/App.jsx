@@ -7,19 +7,11 @@ import Register from './pages/Register';
 import Dashboard from './pages/Dashboard';
 import Inventory from './pages/Inventory';
 import Analytics from './pages/Analytics';
+import Predictions from './pages/Predictions';
 
 function PublicRoute({ children }) {
   const { isAuthenticated } = useAuth();
   return isAuthenticated ? <Navigate to="/" replace /> : children;
-}
-
-function ComingSoon({ title, description }) {
-  return (
-    <div className="rounded-2xl border border-slate-800 bg-slate-900/60 p-8">
-      <h1 className="text-2xl font-bold text-white">{title}</h1>
-      <p className="mt-2 text-sm text-slate-400">{description}</p>
-    </div>
-  );
 }
 
 export default function App() {
@@ -56,15 +48,7 @@ export default function App() {
             <Route path="/" element={<Dashboard />} />
             <Route path="/inventory" element={<Inventory />} />
             <Route path="/analytics" element={<Analytics />} />
-            <Route
-              path="/predictions"
-              element={
-                <ComingSoon
-                  title="ML Restocking Predictions"
-                  description="Depletion timelines and smart restocking recommendations."
-                />
-              }
-            />
+            <Route path="/predictions" element={<Predictions />} />
           </Route>
 
           {/* Fallback */}
