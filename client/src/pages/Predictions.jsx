@@ -1,9 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-
-const API_BASE = (import.meta.env.VITE_API_URL || 'http://127.0.0.1:5000').replace(
-  /\/$/,
-  ''
-);
+import api from '../api/axios';
 
 const CATEGORIES = [
   'Dairy',
@@ -21,10 +17,10 @@ const CATEGORIES = [
 const UNITS = ['pcs', 'kg', 'g', 'L', 'ml', 'packs', 'bottles'];
 
 const URGENCY_STYLES = {
-  critical: 'bg-red-100 text-red-700 border-red-200',
-  high: 'bg-orange-100 text-orange-700 border-orange-200',
-  medium: 'bg-amber-100 text-amber-700 border-amber-200',
-  low: 'bg-emerald-100 text-emerald-700 border-emerald-200',
+  critical: 'bg-red-500/10 text-red-300 border-red-500/30',
+  high: 'bg-orange-500/10 text-orange-300 border-orange-500/30',
+  medium: 'bg-amber-500/10 text-amber-300 border-amber-500/30',
+  low: 'bg-emerald-500/10 text-emerald-300 border-emerald-500/30',
 };
 
 const FILTERS = [
@@ -45,14 +41,6 @@ const formatDate = (iso) => {
     month: 'short',
     year: 'numeric',
   });
-};
-
-const getAuthHeaders = () => {
-  const token = localStorage.getItem('token');
-  return {
-    'Content-Type': 'application/json',
-    ...(token ? { Authorization: `Bearer ${token}` } : {}),
-  };
 };
 
 export default function Predictions() {
@@ -80,25 +68,21 @@ export default function Predictions() {
     setError('');
 
     try {
-      const healthRes = await fetch(`${API_BASE}/api/predictions/health`);
-      const healthJson = await healthRes.json().catch(() => null);
-      setMlHealth(healthJson);
+      const healthRes = await api.get('/predictions/health');
+      setMlHealth(healthRes.data);
     } catch {
       setMlHealth({ status: 'offline' });
     }
 
     try {
-      const res = await fetch(`${API_BASE}/api/predictions`, {
-        headers: getAuthHeaders(),
-      });
-      const json = await res.json().catch(() => ({}));
-
-      if (!res.ok) {
-        throw new Error(json.message || `Request failed (${res.status})`);
-      }
-      setData(json);
+      const res = await api.get('/predictions');
+      setData(res.data);
     } catch (err) {
-      setError(err.message || 'Could not load predictions.');
+      setError(
+        err.response?.data?.message ||
+          err.message ||
+          'Could not load predictions.'
+      );
     } finally {
       setLoading(false);
     }
@@ -156,19 +140,14 @@ export default function Predictions() {
         ...(simForm.expiryDate ? { expiryDate: simForm.expiryDate } : {}),
       };
 
-      const res = await fetch(`${API_BASE}/api/predictions/simulate`, {
-        method: 'POST',
-        headers: getAuthHeaders(),
-        body: JSON.stringify(payload),
-      });
-      const json = await res.json().catch(() => ({}));
-
-      if (!res.ok) {
-        throw new Error(json.message || 'Simulation failed.');
-      }
-      setSimResult(json);
+      const res = await api.post('/predictions/simulate', payload);
+      setSimResult(res.data);
     } catch (err) {
-      setSimError(err.message || 'Could not run simulation.');
+      setSimError(
+        err.response?.data?.message ||
+          err.message ||
+          'Could not run simulation.'
+      );
     } finally {
       setSimLoading(false);
     }
@@ -181,10 +160,10 @@ export default function Predictions() {
       {/* Header */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900">
+          <h1 className="text-2xl font-bold text-slate-100">
             Restocking Predictions
           </h1>
-          <p className="text-sm text-slate-600">
+          <p className="text-sm text-slate-400">
             Estimated depletion timelines, waste-risk alerts, and restock dates for your pantry.
           </p>
         </div>
@@ -193,8 +172,8 @@ export default function Predictions() {
           <span
             className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium ${
               isOnline
-                ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
-                : 'border-red-200 bg-red-50 text-red-700'
+                ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300'
+                : 'border-red-500/30 bg-red-500/10 text-red-300'
             }`}
           >
             <span
@@ -206,7 +185,7 @@ export default function Predictions() {
           </span>
 
           {mlHealth?.metrics?.r2_score != null && (
-            <span className="rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-xs font-medium text-slate-700">
+            <span className="rounded-full border border-slate-700 bg-slate-900 px-3 py-1 text-xs font-medium text-slate-300">
               R² {mlHealth.metrics.r2_score} · MAE {mlHealth.metrics.mae_days}d
             </span>
           )}
@@ -215,7 +194,7 @@ export default function Predictions() {
             type="button"
             onClick={loadData}
             disabled={loading}
-            className="rounded-lg bg-slate-900 px-3.5 py-1.5 text-sm font-medium text-white hover:bg-slate-800 disabled:opacity-50"
+            className="rounded-lg bg-emerald-500 px-3.5 py-1.5 text-sm font-semibold text-slate-950 hover:bg-emerald-400 disabled:opacity-50"
           >
             {loading ? 'Refreshing...' : 'Refresh'}
           </button>
@@ -224,42 +203,42 @@ export default function Predictions() {
 
       {/* Error Banner */}
       {error && (
-        <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+        <div className="rounded-lg border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-300">
           {error}
         </div>
       )}
 
       {/* Summary Cards */}
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-          <p className="text-xs font-medium uppercase tracking-wide text-slate-500">
+        <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-4 shadow-sm">
+          <p className="text-xs font-medium uppercase tracking-wide text-slate-400">
             Items Analysed
           </p>
-          <p className="mt-1 text-2xl font-bold text-slate-900">
+          <p className="mt-1 text-2xl font-bold text-slate-100">
             {summary.total_items}
           </p>
         </div>
-        <div className="rounded-xl border border-orange-200 bg-orange-50/50 p-4 shadow-sm">
-          <p className="text-xs font-medium uppercase tracking-wide text-orange-700">
+        <div className="rounded-xl border border-orange-500/30 bg-orange-500/10 p-4 shadow-sm">
+          <p className="text-xs font-medium uppercase tracking-wide text-orange-300">
             Restock Soon
           </p>
-          <p className="mt-1 text-2xl font-bold text-orange-800">
+          <p className="mt-1 text-2xl font-bold text-orange-200">
             {summary.restock_needed_count}
           </p>
         </div>
-        <div className="rounded-xl border border-red-200 bg-red-50/50 p-4 shadow-sm">
-          <p className="text-xs font-medium uppercase tracking-wide text-red-700">
+        <div className="rounded-xl border border-red-500/30 bg-red-500/10 p-4 shadow-sm">
+          <p className="text-xs font-medium uppercase tracking-wide text-red-300">
             Waste Risk
           </p>
-          <p className="mt-1 text-2xl font-bold text-red-800">
+          <p className="mt-1 text-2xl font-bold text-red-200">
             {summary.waste_risk_count}
           </p>
         </div>
-        <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-          <p className="text-xs font-medium uppercase tracking-wide text-slate-500">
+        <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-4 shadow-sm">
+          <p className="text-xs font-medium uppercase tracking-wide text-slate-400">
             Household Size
           </p>
-          <p className="mt-1 text-2xl font-bold text-slate-900">
+          <p className="mt-1 text-2xl font-bold text-slate-100">
             {data?.household_size ?? '—'}
           </p>
         </div>
@@ -275,8 +254,8 @@ export default function Predictions() {
               onClick={() => setFilter(f.key)}
               className={`rounded-full px-3 py-1.5 text-xs font-medium transition ${
                 filter === f.key
-                  ? 'bg-slate-900 text-white'
-                  : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+                  ? 'bg-emerald-500 text-slate-950'
+                  : 'border border-slate-700 bg-slate-900 text-slate-300 hover:bg-slate-800'
               }`}
             >
               {f.label}
@@ -289,26 +268,26 @@ export default function Predictions() {
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           placeholder="Search item or category..."
-          className="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm text-slate-900 focus:border-slate-500 focus:outline-none sm:w-64"
+          className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-1.5 text-sm text-slate-100 placeholder-slate-500 focus:border-emerald-500 focus:outline-none sm:w-64"
         />
       </div>
 
       {/* Predictions Table */}
-      <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+      <div className="overflow-hidden rounded-xl border border-slate-800 bg-slate-900/60 shadow-sm">
         {loading ? (
-          <div className="p-8 text-center text-sm text-slate-500">
+          <div className="p-8 text-center text-sm text-slate-400">
             Loading consumption predictions...
           </div>
         ) : filteredPredictions.length === 0 ? (
-          <div className="p-8 text-center text-sm text-slate-500">
+          <div className="p-8 text-center text-sm text-slate-400">
             {predictions.length === 0
               ? 'No pantry items found yet. Add items in Inventory to generate predictions.'
               : 'No items match the current filter.'}
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="min-w-full divide-y divide-slate-200 text-left text-sm">
-              <thead className="bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-600">
+            <table className="min-w-full divide-y divide-slate-800 text-left text-sm">
+              <thead className="bg-slate-950/70 text-xs font-semibold uppercase tracking-wide text-slate-400">
                 <tr>
                   <th className="px-4 py-3">Item</th>
                   <th className="px-4 py-3">Status</th>
@@ -318,15 +297,15 @@ export default function Predictions() {
                   <th className="px-4 py-3">Recommendation</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-slate-800">
                 {filteredPredictions.map((item, idx) => (
                   <tr
                     key={item.item_id || `${item.name}-${idx}`}
-                    className="hover:bg-slate-50"
+                    className="hover:bg-slate-800/50"
                   >
                     <td className="px-4 py-3">
-                      <p className="font-medium text-slate-900">{item.name}</p>
-                      <p className="text-xs text-slate-500">
+                      <p className="font-medium text-slate-200">{item.name}</p>
+                      <p className="text-xs text-slate-400">
                         {item.category} · {item.quantity} {item.unit}
                       </p>
                     </td>
@@ -340,30 +319,30 @@ export default function Predictions() {
                           {item.urgency}
                         </span>
                         {item.waste_risk && (
-                          <span className="rounded-full border border-rose-200 bg-rose-100 px-2.5 py-0.5 text-xs font-semibold text-rose-700">
+                          <span className="rounded-full border border-rose-500/30 bg-rose-500/10 px-2.5 py-0.5 text-xs font-semibold text-rose-300">
                             Waste Risk
                           </span>
                         )}
                       </div>
                     </td>
-                    <td className="px-4 py-3 font-medium text-slate-900">
+                    <td className="px-4 py-3 font-medium text-slate-200">
                       {item.days_remaining}d left
                       {item.days_until_expiry != null && (
-                        <p className="text-xs font-normal text-slate-500">
+                        <p className="text-xs font-normal text-slate-400">
                           Exp: {item.days_until_expiry}d
                         </p>
                       )}
                     </td>
-                    <td className="px-4 py-3 text-slate-700">
+                    <td className="px-4 py-3 text-slate-300">
                       {item.daily_consumption_rate} {item.unit}/day
                     </td>
-                    <td className="px-4 py-3 text-xs text-slate-700">
+                    <td className="px-4 py-3 text-xs text-slate-300">
                       <p>Depletes: {formatDate(item.predicted_depletion_date)}</p>
-                      <p className="font-medium text-slate-900">
+                      <p className="font-medium text-slate-200">
                         Restock by: {formatDate(item.recommended_restock_date)}
                       </p>
                     </td>
-                    <td className="max-w-xs px-4 py-3 text-xs text-slate-600">
+                    <td className="max-w-xs px-4 py-3 text-xs text-slate-400">
                       {item.recommendation}
                     </td>
                   </tr>
@@ -375,8 +354,8 @@ export default function Predictions() {
       </div>
 
       {/* What-If Simulator */}
-      <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-        <h2 className="text-lg font-semibold text-slate-900">
+      <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-5 shadow-sm">
+        <h2 className="text-lg font-semibold text-slate-100">
           What-If Consumption Simulator
         </h2>
         <p className="mb-4 text-xs text-slate-500">
@@ -392,7 +371,7 @@ export default function Predictions() {
             placeholder="Item name"
             value={simForm.name}
             onChange={(e) => setSimForm({ ...simForm, name: e.target.value })}
-            className="rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-slate-500 focus:outline-none"
+            className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-100 placeholder-slate-500 focus:border-emerald-500 focus:outline-none"
           />
 
           <select
@@ -400,7 +379,7 @@ export default function Predictions() {
             onChange={(e) =>
               setSimForm({ ...simForm, category: e.target.value })
             }
-            className="rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-slate-500 focus:outline-none"
+            className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-100 focus:border-emerald-500 focus:outline-none"
           >
             {CATEGORIES.map((cat) => (
               <option key={cat} value={cat}>
@@ -419,12 +398,12 @@ export default function Predictions() {
               onChange={(e) =>
                 setSimForm({ ...simForm, quantity: e.target.value })
               }
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-slate-500 focus:outline-none"
+              className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-100 placeholder-slate-500 focus:border-emerald-500 focus:outline-none"
             />
             <select
               value={simForm.unit}
               onChange={(e) => setSimForm({ ...simForm, unit: e.target.value })}
-              className="rounded-lg border border-slate-300 px-2 py-2 text-sm focus:border-slate-500 focus:outline-none"
+              className="rounded-lg border border-slate-700 bg-slate-950 px-2 py-2 text-sm text-slate-100 focus:border-emerald-500 focus:outline-none"
             >
               {UNITS.map((u) => (
                 <option key={u} value={u}>
@@ -443,7 +422,7 @@ export default function Predictions() {
             onChange={(e) =>
               setSimForm({ ...simForm, household_size: e.target.value })
             }
-            className="rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-slate-500 focus:outline-none"
+            className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-100 placeholder-slate-500 focus:border-emerald-500 focus:outline-none"
           />
 
           <input
@@ -452,7 +431,7 @@ export default function Predictions() {
             onChange={(e) =>
               setSimForm({ ...simForm, expiryDate: e.target.value })
             }
-            className="rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-slate-500 focus:outline-none"
+            className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-100 [color-scheme:dark] focus:border-emerald-500 focus:outline-none"
           />
 
           <button
@@ -465,13 +444,13 @@ export default function Predictions() {
         </form>
 
         {simError && (
-          <p className="mt-3 text-sm text-red-600">{simError}</p>
+          <p className="mt-3 text-sm text-red-300">{simError}</p>
         )}
 
         {simResult && (
-          <div className="mt-4 rounded-lg border border-slate-200 bg-slate-50 p-4 text-sm">
+          <div className="mt-4 rounded-lg border border-slate-700 bg-slate-950/70 p-4 text-sm">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="font-semibold text-slate-900">
+              <span className="font-semibold text-slate-200">
                 {simResult.name} ({simResult.quantity} {simResult.unit})
               </span>
               <span
@@ -482,19 +461,19 @@ export default function Predictions() {
                 {simResult.urgency}
               </span>
               {simResult.waste_risk && (
-                <span className="rounded-full border border-rose-200 bg-rose-100 px-2.5 py-0.5 text-xs font-semibold text-rose-700">
+                <span className="rounded-full border border-rose-500/30 bg-rose-500/10 px-2.5 py-0.5 text-xs font-semibold text-rose-300">
                   Waste Risk
                 </span>
               )}
             </div>
-            <p className="mt-2 text-slate-700">
+            <p className="mt-2 text-slate-300">
               Estimated duration: <strong>{simResult.days_to_deplete} days</strong>{' '}
               ({simResult.daily_consumption_rate} {simResult.unit}/day) · Depletes{' '}
               <strong>{formatDate(simResult.predicted_depletion_date)}</strong> ·
               Restock by{' '}
               <strong>{formatDate(simResult.recommended_restock_date)}</strong>
             </p>
-            <p className="mt-1 text-xs text-slate-600">
+            <p className="mt-1 text-xs text-slate-400">
               {simResult.recommendation}
             </p>
           </div>

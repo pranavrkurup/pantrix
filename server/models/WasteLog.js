@@ -16,6 +16,16 @@ const wasteLogSchema = new mongoose.Schema(
       type: String,
       default: 'Other',
     },
+    price: {
+      type: Number,
+      default: 0,
+      min: 0,
+    },
+    value: {
+      type: Number,
+      default: 0,
+      min: 0,
+    },
     quantity: {
       type: Number,
       required: true,
@@ -25,6 +35,11 @@ const wasteLogSchema = new mongoose.Schema(
       default: 'pcs',
     },
     outcome: {
+      type: String,
+      enum: ['consumed', 'wasted'],
+      required: true,
+    },
+    status: {
       type: String,
       enum: ['consumed', 'wasted'],
       required: true,

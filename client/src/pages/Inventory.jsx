@@ -130,32 +130,13 @@ export default function Inventory() {
   const handleLogOutcome = async (item, outcome) => {
     setError('');
     const logPayload = {
-      itemId: item._id,
-      itemName: item.name,
-      category: item.category,
-      quantity: item.quantity,
-      unit: item.unit,
-      status: outcome,
-      estimatedValue: Number(item.price) || 0,
+      outcome,
+      reason: outcome === 'consumed' ? 'Used in meal' : 'Expired',
+      estimatedValueINR: Number(item.price) || 0,
     };
 
     try {
-      try {
-        await api.post('/analytics/log', logPayload);
-      } catch (err) {
-        if (err.response?.status === 404) {
-          await api.post('/analytics', logPayload);
-        } else {
-          throw err;
-        }
-      }
-
-      // Remove item from active pantry if the analytics endpoint didn't auto-remove it
-      try {
-        await api.delete(`/inventory/${item._id}`);
-      } catch {
-        // Already removed on the backend
-      }
+      await api.post(`/analytics/log/${item._id}`, logPayload);
 
       setItems((prev) => prev.filter((i) => i._id !== item._id));
       showNotice(
