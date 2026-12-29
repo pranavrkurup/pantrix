@@ -57,10 +57,17 @@ router.get('/alerts', protect, async (req, res) => {
 // @desc    Add a new grocery item to pantry inventory
 router.post('/', protect, async (req, res) => {
   try {
-    const { name, category, quantity, unit, purchaseDate, expiryDate, storageLocation, notes } = req.body;
+    const { name, category, quantity, unit, purchaseDate, expiryDate, price, storageLocation, notes } = req.body;
 
     if (!name || quantity === undefined || !expiryDate) {
       return res.status(400).json({ message: 'Name, quantity, and expiryDate are required' });
+    }
+
+    if (
+      (purchaseDate && Number.isNaN(new Date(purchaseDate).getTime())) ||
+      Number.isNaN(new Date(expiryDate).getTime())
+    ) {
+      return res.status(400).json({ message: 'purchaseDate and expiryDate must be valid dates' });
     }
 
     const item = await InventoryItem.create({
@@ -71,13 +78,19 @@ router.post('/', protect, async (req, res) => {
       unit,
       purchaseDate,
       expiryDate,
+      price,
       storageLocation,
       notes,
     });
 
     res.status(201).json(item);
   } catch (error) {
-    res.status(500).json({ message: 'Error adding inventory item', error: error.message });
+    console.error('Error adding inventory item:', error);
+    const status = error.name === 'ValidationError' || error.name === 'CastError' ? 400 : 500;
+    res.status(status).json({
+      message: error.message || 'Error adding inventory item',
+      error: error.message,
+    });
   }
 });
 
@@ -99,7 +112,9 @@ router.put('/:id', protect, async (req, res) => {
     item.category = req.body.category ?? item.category;
     item.quantity = req.body.quantity ?? item.quantity;
     item.unit = req.body.unit ?? item.unit;
+    item.purchaseDate = req.body.purchaseDate ?? item.purchaseDate;
     item.expiryDate = req.body.expiryDate ?? item.expiryDate;
+    item.price = req.body.price ?? item.price;
     item.storageLocation = req.body.storageLocation ?? item.storageLocation;
     item.status = req.body.status ?? item.status;
     item.notes = req.body.notes ?? item.notes;

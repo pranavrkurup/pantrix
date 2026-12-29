@@ -81,7 +81,10 @@ export default function ItemModal({
       await onSubmit(payload);
     } catch (err) {
       setError(
-        err.response?.data?.message || 'Could not save item. Please try again.'
+        err.response?.data?.message ||
+          err.response?.data?.error ||
+          err.message ||
+          'Could not save item. Please try again.'
       );
     }
   };

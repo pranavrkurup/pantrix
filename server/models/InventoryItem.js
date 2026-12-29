@@ -14,7 +14,18 @@ const inventoryItemSchema = new mongoose.Schema(
     },
     category: {
       type: String,
-      enum: ['Produce', 'Dairy', 'Grains', 'Proteins', 'Spices', 'Beverages', 'Snacks', 'Other'],
+      enum: [
+        'Dairy',
+        'Vegetables',
+        'Fruits',
+        'Grains & Pulses',
+        'Bakery',
+        'Beverages',
+        'Spices & Oils',
+        'Meat & Seafood',
+        'Packaged Foods',
+        'Other',
+      ],
       default: 'Other',
     },
     quantity: {
@@ -24,8 +35,13 @@ const inventoryItemSchema = new mongoose.Schema(
     },
     unit: {
       type: String,
-      enum: ['pcs', 'kg', 'g', 'L', 'ml', 'packs'],
+      enum: ['pcs', 'kg', 'g', 'L', 'ml', 'packs', 'bottles'],
       default: 'pcs',
+    },
+    price: {
+      type: Number,
+      min: [0, 'Price cannot be negative'],
+      default: 0,
     },
     purchaseDate: {
       type: Date,
